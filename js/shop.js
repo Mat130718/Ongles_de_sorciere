@@ -25,8 +25,9 @@ export const LEVELS = [
 ];
 
 // Objets de Noël, choisis en secret par le parent sur la maquette de Noël (DEC-136) : en boutique
-// à partir du 1er décembre, puis toute l'année (DEC-135). since : premier jour en boutique.
-export const CHRISTMAS = '2026-12-01';
+// à partir du 28 novembre, avancé à la demande du parent (au lieu du 1er décembre de DEC-135),
+// puis toute l'année. since : premier jour en boutique.
+export const CHRISTMAS = '2026-11-28';
 // Cadeau du matin de Noël (DEC-134) : il n'est pas en boutique, il arrive offert dans les trésors.
 export const GIFT = { key: 'polish:bouleaneige', date: '2026-12-25' };
 
@@ -120,8 +121,8 @@ export function inShop(key, { purchases = [], now }) {
   return !entry.since || dateKey(now) >= entry.since;
 }
 
-// Bandeau « Nouveautés de Noël » en boutique pendant le mois de leur arrivée, et neige sur
-// l'application chaque mois de décembre (DEC-134).
+// Bandeau « Nouveautés de Noël » en boutique de leur arrivée à la fin de décembre (DEC-134), et
+// neige sur l'application chaque mois de décembre (DEC-137).
 export const isChristmasNew = (now) => dateKey(now) >= CHRISTMAS && dateKey(now) <= '2026-12-31';
 export const isSnowTime = (now) => now.getMonth() === 11;
 

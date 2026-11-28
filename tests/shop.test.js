@@ -149,15 +149,15 @@ test('DEC-134, DEC-135 : 16 vernis et 6 effets de Noël, aux quatre niveaux de p
   assert.equal(GIFT.date, '2026-12-25');
 });
 
-test('DEC-135 : les objets de Noël arrivent le 1er décembre, puis restent en boutique', () => {
+test('DEC-135 : les objets de Noël arrivent le 28 novembre (date avancée), puis restent en boutique', () => {
   const sled = itemKey('effect', 'balai');
-  assert.equal(inShop(sled, { now: atLocal('2026-11-30', 22) }), false);
-  assert.equal(inShop(sled, { now: atLocal('2026-12-01', 7) }), true);
+  assert.equal(inShop(sled, { now: atLocal('2026-11-27', 22) }), false);
+  assert.equal(inShop(sled, { now: atLocal('2026-11-28', 7) }), true);
   assert.equal(inShop(sled, { now: atLocal('2027-06-15', 18) }), true);
-  assert.equal(inShop(itemKey('polish', 'cerise'), { now: atLocal('2026-11-30', 22) }), true);
+  assert.equal(inShop(itemKey('polish', 'cerise'), { now: atLocal('2026-11-27', 22) }), true);
   // Pas d'achat avant l'arrivée en boutique.
-  assert.throws(() => buy(sled, { balance: 900, purchases: [], now: atLocal('2026-11-30', 22) }), RangeError);
-  assert.equal(buy(sled, { balance: 900, purchases: [], now: atLocal('2026-12-01', 18) })[0].price, 700);
+  assert.throws(() => buy(sled, { balance: 900, purchases: [], now: atLocal('2026-11-27', 22) }), RangeError);
+  assert.equal(buy(sled, { balance: 900, purchases: [], now: atLocal('2026-11-28', 18) })[0].price, 700);
 });
 
 test('DEC-134 : le cadeau du matin de Noël arrive une fois, offert, et n’est jamais en boutique', () => {
