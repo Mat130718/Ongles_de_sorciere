@@ -10,13 +10,17 @@ import { createHands } from '../hands.js';
 import { isEditableByChild } from '../rules.js';
 import { play } from '../sound.js';
 import { TEXTS } from '../texts.js';
-import { bigButton, element, icon, topBar, witch } from '../ui.js';
+import { bigButton, celebrate, element, icon, topBar, witch } from '../ui.js';
 
 // « Plus tard » vaut jusqu'à la prochaine ouverture de l'application.
 let later = false;
 
-export function render(container, navigate, { shopClosed = false } = {}) {
+export function render(container, navigate, { shopClosed = false, gift = null } = {}) {
   const now = new Date();
+  // Le matin de Noël, le cadeau arrive dans les trésors, puis la sorcière l'annonce (DEC-134).
+  if (data.giftDue(now)) {
+    data.receiveGift(now).then((entry) => { if (entry) navigate('home', { gift: entry.name }); }).catch(() => {});
+  }
   const { today, days, nails } = data.history(now);
   const record = data.dayRecord(today);
   const told = record !== null;
@@ -63,8 +67,9 @@ export function render(container, navigate, { shopClosed = false } = {}) {
   // Ce soir déjà raconté : ses ongles fondus restent visibles jusqu'au lendemain.
   const tonight = days.find((day) => day.date === today);
   const hands = createHands({ preserved: nails, melted: tonight?.bitten ?? [], polish: data.polish(), mini: true });
+  if (gift) bubble = TEXTS.shop.gift(gift);
   if (shopClosed) bubble = TEXTS.shop.closed;
-  const sorceress = witch(shopClosed ? 4 : sealed ? 5 : 1, bubble);
+  const sorceress = witch(shopClosed ? 4 : sealed || gift ? 5 : 1, bubble);
 
   const actions = element('div', 'stack');
   const shopOpen = data.shopOpen(now);
@@ -97,4 +102,8 @@ export function render(container, navigate, { shopClosed = false } = {}) {
     container.append(banner);
   }
   container.append(actions, parentKey);
+  if (gift) {
+    celebrate(container);
+    play('buy');
+  }
 }

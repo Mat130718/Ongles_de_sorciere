@@ -301,6 +301,53 @@ svg.hands image { pointer-events: none; }
 .fx-say.fx-say-late { animation-delay: 2.1s; }
 @keyframes say { 0% { transform: scale(0); opacity: 0; } 20% { transform: scale(1.1); opacity: 1; } 75% { opacity: 1; } 100% { transform: translateY(-40px); opacity: 0; } }
 
+/* Vernis de Noël qui bougent (DEC-134) */
+.blink { animation: blink 1.2s ease-in-out infinite; }
+@keyframes blink { 50% { opacity: 0.2; } }
+.snowfall { animation: snowfall 3.2s linear infinite; }
+@keyframes snowfall { 0% { transform: translateY(0); opacity: 0; } 10%, 90% { opacity: 1; } 100% { transform: translateY(88px); opacity: 0; } }
+.aurora { animation: aurora 3.5s ease-in-out infinite alternate; }
+@keyframes aurora { to { transform: translate(4px, -7px) scaleX(1.12); opacity: 0.55; } }
+.shine { transform-box: fill-box; transform-origin: center; animation: shine 2s ease-in-out infinite; }
+@keyframes shine { 50% { transform: scale(1.2); filter: drop-shadow(0 0 5px #f2c14e); } }
+.turn { transform-box: fill-box; transform-origin: center; animation: turn 7s linear infinite; }
+@keyframes turn { to { transform: rotate(360deg); } }
+.witch-pass { animation: witch-pass 4.5s linear infinite; }
+@keyframes witch-pass { 0% { transform: translate(-34px, 5px); opacity: 0; } 15%, 85% { opacity: 1; } 100% { transform: translate(34px, -5px); opacity: 0; } }
+
+/* Effets de casse de Noël (DEC-134) */
+.fx-snow { animation: snow 2s ease-out both; }
+.fx-snow.d1 { animation-delay: 0s; }
+.fx-snow.d2 { animation-delay: 0.06s; }
+.fx-snow.d3 { animation-delay: 0.12s; }
+.fx-snow.d4 { animation-delay: 0.18s; }
+@keyframes snow { 0% { transform: translate(0, 0) scale(0.3) rotate(0deg); opacity: 1; } 30% { transform: translate(calc(var(--dx) * 0.7), -50px) scale(1) rotate(120deg); opacity: 1; } 100% { transform: translate(var(--dx), var(--dy)) scale(0.7) rotate(360deg); opacity: 0; } }
+.fx-throw { animation: throw 0.65s ease-in forwards; }
+@keyframes throw { 0% { transform: translate(320px, -520px) scale(0.5); } 90% { transform: translate(0, 0) scale(1); opacity: 1; } 100% { transform: translate(0, 0) scale(1.5, 0.5); opacity: 0; } }
+.fx-splat { opacity: 0; transform-box: fill-box; transform-origin: center; animation: splat 1.6s ease-out 0.62s forwards; }
+@keyframes splat { 0% { transform: scale(0.3); opacity: 1; } 20% { transform: scale(1.1); opacity: 1; } 70% { opacity: 1; } 100% { transform: scale(1); opacity: 0; } }
+.fx-shake { transform-box: fill-box; transform-origin: 50% 100%; animation: shake 1.4s ease-in-out 0.3s both; }
+@keyframes shake { 0%, 100% { transform: none; } 15%, 45% { transform: rotate(-7deg); } 30%, 60% { transform: rotate(7deg); } 75% { transform: rotate(-3deg); } }
+.fx-lid { transform-box: fill-box; transform-origin: center; animation: lid 0.8s ease-out 1.7s forwards; }
+@keyframes lid { to { transform: translate(70px, -280px) rotate(60deg); opacity: 0; } }
+.fx-fade { animation: fade 0.5s ease-in 2.4s forwards; }
+@keyframes fade { to { opacity: 0; } }
+.fx-rise { transform-box: fill-box; transform-origin: 50% 100%; animation: rise 0.5s cubic-bezier(0.3, 1.5, 0.5, 1) both; }
+@keyframes rise { 0% { transform: translateY(60px) scale(0.2); opacity: 0; } 100% { transform: none; opacity: 1; } }
+.fx-sneeze { transform-box: fill-box; transform-origin: 50% 100%; animation: sneeze 1.8s ease-in-out 0.5s both; }
+@keyframes sneeze { 0%, 100% { transform: none; } 30% { transform: rotate(-5deg) scale(1, 1.05); } 55% { transform: rotate(-9deg) scale(1, 1.08); } 66% { transform: rotate(10deg) scale(1.04, 0.94); } 78% { transform: rotate(-4deg); } }
+.fx-nose { transform-box: fill-box; transform-origin: center; animation: nose 1s ease-out 1.7s forwards; }
+@keyframes nose { to { transform: translate(280px, -200px) rotate(720deg); opacity: 0; } }
+.fx-swing { transform-box: fill-box; transform-origin: 50% 0%; animation: swing 0.55s ease-in-out 0.2s 5 alternate both; }
+.fx-swing.fx-swing-back { animation-direction: alternate-reverse; }
+@keyframes swing { from { transform: rotate(-22deg); } to { transform: rotate(22deg); } }
+.fx-cross { animation: cross 2.6s linear 0.2s both; }
+@keyframes cross { 0% { transform: translate(-650px, 260px); } 50% { transform: translate(0, -120px); } 100% { transform: translate(750px, -480px); } }
+.fx-bob { animation: bob 0.5s ease-in-out infinite alternate; }
+@keyframes bob { to { transform: translateY(-14px) rotate(-3deg); } }
+.fx-trail { transform-box: fill-box; transform-origin: center; animation: trail 1.2s ease-out both; }
+@keyframes trail { 0% { transform: scale(0); opacity: 1; } 25% { transform: scale(1.3); opacity: 1; } 100% { transform: translateY(50px) scale(0.2); opacity: 0; } }
+
 /* --- Boutique (js/screens/shop.js) --- */
 
 .balance.negative { color: var(--mist); }
@@ -350,6 +397,12 @@ svg.hands image { pointer-events: none; }
 .confetti { position: fixed; inset: 0; z-index: 30; overflow: hidden; pointer-events: none; }
 .confetti i { position: absolute; top: 40%; left: 50%; width: 10px; height: 10px; border-radius: 2px; animation: confetti 1.6s ease-out forwards; }
 @keyframes confetti { to { transform: translate(var(--dx), var(--dy)) rotate(540deg); opacity: 0; } }
+.shop-banner { justify-self: center; margin: -4px 0 0; padding: 6px 16px; border-radius: 999px; background: linear-gradient(90deg, #7a0a14, #c81d32, #7a0a14); color: #fff; font-family: var(--font-title); font-weight: 700; }
+
+/* Neige qui tombe sur l'application en décembre (DEC-134) */
+.snow { position: fixed; inset: 0; z-index: 5; overflow: hidden; pointer-events: none; }
+.snow i { position: absolute; top: -12px; aspect-ratio: 1; border-radius: 50%; background: #fff; opacity: 0.7; animation: snowflake linear infinite; }
+@keyframes snowflake { to { transform: translate(24px, 110vh); } }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
