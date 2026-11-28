@@ -81,6 +81,8 @@ export const TEXTS = {
   // Boutique (palier 2) : phrases choisies par l'enfant sur la maquette (DEC-133).
   shop: {
     title: 'La boutique de la sorcière',
+    christmas: 'Nouveautés de Noël',
+    gift: (name) => `Joyeux Noël, petite apprentie ! J’ai glissé un cadeau dans tes trésors : « ${name} ».`,
     welcome: 'Entre, petite apprentie ! Mes étagères débordent de magie.',
     missing: (count) => `Encore ${count} point${count > 1 ? 's' : ''} et il est à toi. Chaque chapeau te rapproche !`,
     bought: 'Abracadabra, il est à toi !',

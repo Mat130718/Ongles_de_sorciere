@@ -9,12 +9,12 @@ import * as data from '../data.js';
 import { createHands } from '../hands.js';
 import { effectPictogram, polishSwatch } from '../magic.js';
 import {
-  canBuy, EFFECTS, item, itemKey, level, LEVELS, MELT, ownedKeys,
+  canBuy, EFFECTS, isChristmasNew, item, itemKey, level, LEVELS, MELT, ownedKeys,
   polishAll, polishOne, POLISHES, priceOf, SURPRISE,
 } from '../shop.js';
 import { EFFECT_SOUNDS, play } from '../sound.js';
 import { TEXTS } from '../texts.js';
-import { bigButton, element, icon, openSheet, topBar, witch } from '../ui.js';
+import { bigButton, celebrate, element, icon, openSheet, topBar, witch } from '../ui.js';
 
 // Longueur des ongles de l'aperçu, en jours préservés.
 const PREVIEW_LENGTH = 5;
@@ -58,9 +58,11 @@ export function render(container, navigate, params = {}) {
     tabs.append(button);
   }
 
-  container.append(topBar(navigate, { back: true, balance: true, now }), element('h1', 'screen-title', texts.title), sorceress.element, tabs);
+  container.append(topBar(navigate, { back: true, balance: true, now }), element('h1', 'screen-title', texts.title));
+  if (isChristmasNew(now)) container.append(element('p', 'shop-banner', texts.christmas));
+  container.append(sorceress.element, tabs);
   if (tab === 'treasures') container.append(...treasures(container, refresh));
-  else container.append(...catalogue(container, tab === 'polish' ? 'polish' : 'effect', balance, refresh));
+  else container.append(...catalogue(container, tab === 'polish' ? 'polish' : 'effect', balance, refresh, now));
 }
 
 // --- Catalogue ---
@@ -94,7 +96,7 @@ function tile(key, balance, onOpen) {
   return button;
 }
 
-function catalogue(container, kind, balance, refresh) {
+function catalogue(container, kind, balance, refresh, now) {
   const open = (key) => showItem(container, key, refresh);
   const sections = [];
   if (kind === 'effect') {
@@ -104,7 +106,10 @@ function catalogue(container, kind, balance, refresh) {
     offered.append(element('h2', null, texts.alreadyMine), grid);
     sections.push(offered);
   }
-  const entries = kind === 'polish' ? POLISHES : EFFECTS;
+  // Les objets arrivent en boutique à leur date (DEC-135) ; les plus récents en tête de leur niveau.
+  const entries = (kind === 'polish' ? POLISHES : EFFECTS)
+    .filter((entry) => data.inShop(itemKey(kind, entry.id), now))
+    .sort((a, b) => Boolean(b.since) - Boolean(a.since));
   for (const step of LEVELS) {
     const items = entries.filter((entry) => entry.level === step.id);
     if (!items.length) continue;
@@ -203,24 +208,6 @@ function showItem(container, key, refresh, stage = 'look') {
   children.push(bigButton(stage === 'bought' ? texts.keepShopping : texts.close, () => closeSheet(), { variant: 'second' }));
   closeSheet = openSheet(container, children, { title: entry.name });
   if (!isPolish && stage === 'look') setTimeout(() => { if (hands.element.isConnected) tryIt(); }, AUTOPLAY_DELAY);
-}
-
-// Pluie de confettis après un achat.
-function celebrate(container) {
-  const box = element('div', 'confetti');
-  box.setAttribute('aria-hidden', 'true');
-  const colors = ['#f2c14e', '#b685e6', '#6cc24a', '#ff8fc8'];
-  for (let k = 0; k < 28; k += 1) {
-    const piece = element('i');
-    const angle = Math.random() * Math.PI * 2;
-    const distance = 120 + Math.random() * 160;
-    piece.style.setProperty('--dx', `${Math.round(Math.cos(angle) * distance)}px`);
-    piece.style.setProperty('--dy', `${Math.round(Math.sin(angle) * distance)}px`);
-    piece.style.background = colors[k % colors.length];
-    box.append(piece);
-  }
-  container.append(box);
-  setTimeout(() => box.remove(), 1800);
 }
 
 // --- Mes trésors : poser ses vernis, choisir son effet ---

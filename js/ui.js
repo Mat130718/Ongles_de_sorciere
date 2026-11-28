@@ -215,3 +215,21 @@ export function keypad({ onComplete, length = 4 }) {
   root.append(boxes, message, pad);
   return { element: root, setMessage: (text) => { message.textContent = text; } };
 }
+
+// Pluie de confettis : après un achat, et pour le cadeau du matin de Noël.
+export function celebrate(container) {
+  const box = element('div', 'confetti');
+  box.setAttribute('aria-hidden', 'true');
+  const colors = ['#f2c14e', '#b685e6', '#6cc24a', '#ff8fc8'];
+  for (let k = 0; k < 28; k += 1) {
+    const piece = element('i');
+    const angle = Math.random() * Math.PI * 2;
+    const distance = 120 + Math.random() * 160;
+    piece.style.setProperty('--dx', `${Math.round(Math.cos(angle) * distance)}px`);
+    piece.style.setProperty('--dy', `${Math.round(Math.sin(angle) * distance)}px`);
+    piece.style.background = colors[k % colors.length];
+    box.append(piece);
+  }
+  container.append(box);
+  setTimeout(() => box.remove(), 1800);
+}

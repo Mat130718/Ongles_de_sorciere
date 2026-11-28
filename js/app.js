@@ -3,6 +3,7 @@
 // Tout part de l'accueil et y revient (EX-040).
 
 import * as data from './data.js';
+import { isSnowTime } from './shop.js';
 import * as home from './screens/home.js';
 import * as firstLaunch from './screens/first-launch.js';
 import * as declaration from './screens/declaration.js';
@@ -32,6 +33,23 @@ export const screens = {
 const container = document.getElementById('app');
 let currentScreen = null;
 
+// Neige de décembre (DEC-134) : un calque par-dessus les écrans de l'enfant, jamais sur
+// l'espace parent. Les flocons sont placés au hasard une fois pour toutes.
+const snow = document.createElement('div');
+snow.className = 'snow';
+snow.setAttribute('aria-hidden', 'true');
+for (let k = 0; k < 28; k += 1) {
+  const flake = document.createElement('i');
+  const duration = 4 + Math.random() * 6;
+  flake.style.left = `${Math.round(Math.random() * 100)}%`;
+  flake.style.width = `${3 + Math.round(Math.random() * 4)}px`;
+  flake.style.animationDuration = `${duration.toFixed(1)}s`;
+  flake.style.animationDelay = `-${(Math.random() * duration).toFixed(1)}s`;
+  snow.append(flake);
+}
+snow.hidden = true;
+document.body.append(snow);
+
 function navigate(name, params = {}) {
   // Tant que le premier lancement n'est pas fini, il n'y a que lui (EX-039).
   if (!data.isSetUp()) name = 'first-launch';
@@ -41,6 +59,7 @@ function navigate(name, params = {}) {
   container.dataset.screen = currentScreen;
   delete container.dataset.tone;
   screen.render(container, navigate, params);
+  snow.hidden = !isSnowTime(new Date()) || container.dataset.tone === 'parent';
   window.scrollTo(0, 0);
 }
 

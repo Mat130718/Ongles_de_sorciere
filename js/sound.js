@@ -78,11 +78,39 @@ const SOUNDS = {
     note(output, 300, t + 1.25, 0.12, 0.1, { shape: 'square', glide: 520 });
     note(output, 120, t + 2.1, 0.7, 0.18, { shape: 'sawtooth', glide: 60 });
   },
+  // Noël (DEC-134) : flocons qui tintent, boule qui s'écrase, paquet secoué puis ouvert,
+  // éternuement, clochettes et grelots du balai.
+  snow: (output, t) => [2637, 2349, 2093, 1760, 1568, 1319].forEach((f, i) => note(output, f, t + i * 0.12, 0.6, 0.05)),
+  snowball: (output, t) => {
+    noise(output, t, 0.5, 0.05);
+    note(output, 140, t + 0.62, 0.3, 0.22, { glide: 50 });
+    noise(output, t + 0.62, 0.3, 0.35);
+  },
+  gift: (output, t) => {
+    [0.4, 0.75, 1.1].forEach((d) => noise(output, t + d, 0.12, 0.12));
+    note(output, 300, t + 1.7, 0.12, 0.12, { shape: 'square', glide: 700 });
+    [523, 659, 784, 1047].forEach((f, i) => note(output, f, t + 1.8 + i * 0.1, 0.5, 0.08));
+  },
+  sneeze: (output, t) => {
+    note(output, 330, t + 0.6, 0.35, 0.06, { shape: 'triangle', glide: 440 });
+    note(output, 392, t + 1.05, 0.4, 0.06, { shape: 'triangle', glide: 587 });
+    noise(output, t + 1.68, 0.45, 0.45);
+    note(output, 800, t + 1.68, 0.2, 0.07, { shape: 'sawtooth', glide: 200 });
+  },
+  bells: (output, t) => [1319, 1568, 1319, 1760, 1568, 2093].forEach((f, i) => {
+    note(output, f, t + 0.25 + i * 0.42, 1.2, 0.07);
+    note(output, f * 2.76, t + 0.25 + i * 0.42, 0.5, 0.02);
+  }),
+  sleigh: (output, t) => {
+    note(output, 220, t + 0.2, 2.6, 0.03, { shape: 'sawtooth', glide: 900 });
+    for (let i = 0; i < 18; i += 1) note(output, 2800 + (i % 3) * 300, t + 0.25 + i * 0.14, 0.09, 0.035, { shape: 'square' });
+  },
 };
 
 // Bruitage de chaque effet de casse.
 export const EFFECT_SOUNDS = {
   fond: 'melt', paillettes: 'sparkles', chauvesouris: 'bat', crapaud: 'toad', citrouille: 'pumpkin', chaudron: 'cauldron',
+  flocons: 'snow', boule: 'snowball', cadeau: 'gift', bonhomme: 'sneeze', clochettes: 'bells', balai: 'sleigh',
 };
 
 export function play(name) {

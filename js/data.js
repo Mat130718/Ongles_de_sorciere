@@ -6,7 +6,10 @@
 import { FORMAT_VERSION } from './backup.js';
 import { storyDate } from './calendar.js';
 import { computeHistory, dueAutoClosures, forgottenDates, reviewState, weekToReview } from './rules.js';
-import { breakEffect, buy, isShopOpen, MELT, wornPolish } from './shop.js';
+import {
+  breakEffect, buy, giftDue as isGiftDue, inShop as isInShop, isShopOpen, item, MELT, polishAll,
+  receiveGift as withGift, GIFT, wornPolish,
+} from './shop.js';
 import { clearAll, loadAndMigrate, putDay, putWeeks, replaceAll, requestPersistence, setSetting } from './store.js';
 import { setSoundEnabled } from './sound.js';
 
@@ -100,6 +103,19 @@ export const effectChoice = () => data.settings.breakEffect ?? MELT;
 // Effet à jouer pour un ongle rongé : l'effet choisi, ou un tirage pour « Surprise ».
 export const nextBreakEffect = () => breakEffect(effectChoice(), purchases());
 export const shopOpen = (now = new Date()) => isShopOpen(context(now));
+export const inShop = (key, now = new Date()) => isInShop(key, { purchases: purchases(), now });
+export const giftDue = (now = new Date()) => isGiftDue({ purchases: purchases(), now });
+
+// Cadeau du matin de Noël (DEC-134) : il arrive dans les trésors, posé sur la main ou choisi
+// comme effet. Rend l'objet offert, ou null s'il n'y a pas de cadeau à donner.
+export async function receiveGift(now = new Date()) {
+  if (!giftDue(now)) return null;
+  await saveSetting('purchases', withGift({ purchases: purchases(), now }));
+  const entry = item(GIFT.key);
+  if (entry.kind === 'polish') await savePolish(polishAll(entry.id));
+  else await saveEffectChoice(entry.id);
+  return entry;
+}
 
 export async function buyItem(key, now = new Date()) {
   const { balance } = history(now);

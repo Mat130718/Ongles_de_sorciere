@@ -10,8 +10,8 @@ import { addDays, atLocal } from '../js/calendar.js';
 import { buildBackup, parseBackup } from '../js/backup.js';
 import { childRecord, computeHistory, correctedRecord } from '../js/rules.js';
 import {
-  breakEffect, buy, canBuy, EFFECTS, isShopOpen, itemKey, LEVELS, MELT, ownedKeys, polishAll,
-  polishOne, POLISHES, priceOf, spentPoints, SURPRISE, wornPolish,
+  breakEffect, buy, canBuy, CHRISTMAS, EFFECTS, GIFT, giftDue, inShop, isShopOpen, itemKey, LEVELS, MELT,
+  ownedKeys, polishAll, polishOne, POLISHES, priceOf, receiveGift, spentPoints, SURPRISE, wornPolish,
 } from '../js/shop.js';
 import { TEXTS } from '../js/texts.js';
 
@@ -22,9 +22,10 @@ const purchase = (kind, id, at = atLocal(MONDAY, 19)) => ({ item: itemKey(kind, 
 
 test('DEC-005, DEC-133 : quatre niveaux de prix, 17 vernis et 6 effets dont la citrouille au niveau rare', () => {
   assert.deepEqual(LEVELS.map((level) => level.price), [50, 120, 300, 700]);
-  assert.equal(POLISHES.length, 17);
-  assert.deepEqual(['start', 'common', 'rare', 'legendary'].map((id) => POLISHES.filter((p) => p.level === id).length), [6, 4, 4, 3]);
-  assert.equal(EFFECTS.length, 6);
+  const first = POLISHES.filter((p) => !p.since);
+  assert.equal(first.length, 17);
+  assert.deepEqual(['start', 'common', 'rare', 'legendary'].map((id) => first.filter((p) => p.level === id).length), [6, 4, 4, 3]);
+  assert.equal(EFFECTS.filter((e) => !e.since).length, 6);
   assert.equal(priceOf(itemKey('effect', MELT)), 0);
   assert.equal(priceOf(itemKey('effect', 'citrouille')), 300);
   assert.equal(priceOf(itemKey('effect', 'chaudron')), 700);
@@ -134,4 +135,51 @@ test('DEC-133 : les cinq phrases de la boutique choisies par l’enfant', () => 
   assert.equal(TEXTS.shop.closed, 'Raconte-moi d’abord ta soirée, ensuite on ouvre la boutique !');
   assert.equal(TEXTS.common.points(-35), '−35 points');
   assert.equal(TEXTS.common.points(1), '1 point');
+});
+
+test('DEC-134, DEC-135 : 16 vernis et 6 effets de Noël, aux quatre niveaux de prix', () => {
+  const polishes = POLISHES.filter((p) => p.since === CHRISTMAS);
+  const effects = EFFECTS.filter((e) => e.since === CHRISTMAS);
+  assert.equal(polishes.length, 16);
+  assert.deepEqual(['start', 'common', 'rare', 'legendary'].map((id) => polishes.filter((p) => p.level === id).length), [4, 4, 4, 4]);
+  assert.deepEqual(effects.map((e) => e.level), ['start', 'common', 'rare', 'rare', 'legendary', 'legendary']);
+  // Identifiants uniques dans chaque catalogue.
+  assert.equal(new Set(POLISHES.map((p) => p.id)).size, POLISHES.length);
+  assert.equal(new Set(EFFECTS.map((e) => e.id)).size, EFFECTS.length);
+  assert.equal(GIFT.date, '2026-12-25');
+});
+
+test('DEC-135 : les objets de Noël arrivent le 1er décembre, puis restent en boutique', () => {
+  const sled = itemKey('effect', 'balai');
+  assert.equal(inShop(sled, { now: atLocal('2026-11-30', 22) }), false);
+  assert.equal(inShop(sled, { now: atLocal('2026-12-01', 7) }), true);
+  assert.equal(inShop(sled, { now: atLocal('2027-06-15', 18) }), true);
+  assert.equal(inShop(itemKey('polish', 'cerise'), { now: atLocal('2026-11-30', 22) }), true);
+  // Pas d'achat avant l'arrivée en boutique.
+  assert.throws(() => buy(sled, { balance: 900, purchases: [], now: atLocal('2026-11-30', 22) }), RangeError);
+  assert.equal(buy(sled, { balance: 900, purchases: [], now: atLocal('2026-12-01', 18) })[0].price, 700);
+});
+
+test('DEC-134 : le cadeau du matin de Noël arrive une fois, offert, et n’est jamais en boutique', () => {
+  const christmasEve = atLocal('2026-12-24', 20);
+  const morning = atLocal('2026-12-25', 7);
+  assert.equal(inShop(GIFT.key, { now: atLocal('2026-12-10', 18) }), false);
+  assert.equal(giftDue({ purchases: [], now: christmasEve }), false);
+  assert.equal(giftDue({ purchases: [], now: morning }), true);
+  const purchases = receiveGift({ purchases: [purchase('polish', 'cerise')], now: morning });
+  assert.equal(purchases.length, 2);
+  assert.deepEqual(purchases[1], { item: GIFT.key, price: 0, at: morning.toISOString(), gift: true });
+  assert.equal(spentPoints(purchases), 50);
+  assert.equal(giftDue({ purchases, now: atLocal('2026-12-26', 18) }), false);
+  // Offert, il est à l'enfant et se voit dans ses trésors.
+  assert.equal(inShop(GIFT.key, { purchases, now: morning }), true);
+  assert.ok(ownedKeys(purchases).has(GIFT.key));
+  // Le cadeau part dans la sauvegarde comme un achat à 0 point.
+  const file = buildBackup({ days: [], weeks: [], settings: { firstLaunch: MONDAY, purchases } }, morning);
+  assert.equal(parseBackup(JSON.stringify(file)).ok, true);
+});
+
+test('DEC-134 : la sorcière annonce le cadeau de Noël', () => {
+  assert.equal(TEXTS.shop.gift('Boule à neige'), 'Joyeux Noël, petite apprentie ! J’ai glissé un cadeau dans tes trésors : « Boule à neige ».');
+  assert.equal(TEXTS.shop.christmas, 'Nouveautés de Noël');
 });
