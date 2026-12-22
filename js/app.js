@@ -15,6 +15,7 @@ import * as parentMenu from './screens/parent-menu.js';
 import * as backup from './screens/backup.js';
 import * as weeklyReview from './screens/weekly-review.js';
 import * as shop from './screens/shop.js';
+import * as gifts from './screens/gifts.js';
 
 export const screens = {
   'home': home,
@@ -28,6 +29,7 @@ export const screens = {
   'backup': backup,
   'weekly-review': weeklyReview,
   'shop': shop,
+  'gifts': gifts,
 };
 
 const container = document.getElementById('app');

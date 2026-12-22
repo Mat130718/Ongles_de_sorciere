@@ -39,6 +39,8 @@ export function render(container, navigate) {
       children.push(createHands({ preserved: day.nails, melted: day.bitten, polish: data.polish(), mini: true }).element, dayRecap(day, texts.none));
       if (day.symbol === 'red-toad') children.push(element('p', 'centered', texts.redToad));
     }
+    // Don des parents ce jour-là, à part des points du jeu (DEC-143).
+    if (day?.gift) children.push(element('p', 'centered strong-line', texts.parentGift(day.gift)));
     children.push(bigButton(texts.close, close, { variant: 'second' }));
     const closeSheet = openSheet(container, children, { title: dayLabel(date) });
   };

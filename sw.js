@@ -5,7 +5,7 @@
 // seulement depuis l'accueil, jamais au milieu d'une déclaration (DEC-095).
 
 // À changer à chaque version publiée, pour que le téléphone récupère les nouveaux fichiers.
-const VERSION = '0.9.1';
+const VERSION = '0.10.0';
 const CACHE = `ongles-de-sorciere-${VERSION}`;
 
 // Tous les fichiers de l'application. Un test automatique vérifie que la liste est complète.
@@ -47,6 +47,7 @@ const FILES = [
   'js/screens/catch-up.js',
   'js/screens/declaration.js',
   'js/screens/first-launch.js',
+  'js/screens/gifts.js',
   'js/screens/home.js',
   'js/screens/parent-code.js',
   'js/screens/parent-menu.js',
