@@ -5,7 +5,10 @@
 
 import { FORMAT_VERSION } from './backup.js';
 import { storyDate } from './calendar.js';
-import { computeHistory, dueAutoClosures, forgottenDates, reviewState, weekToReview } from './rules.js';
+import {
+  bonusRecord, compensationRecord, computeHistory, dueAutoClosures, forgottenDates,
+  isGiftCancellable, reviewState, weekCompensation, weeksToCompensate, weekToReview,
+} from './rules.js';
 import {
   breakEffect, buy, giftDue as isGiftDue, inShop as isInShop, isShopOpen, item, MELT, polishAll,
   receiveGift as withGift, GIFT, wornPolish,
@@ -75,6 +78,7 @@ export const weeks = () => data.weeks;
 
 const context = (now) => ({
   days: data.days, weeks: data.weeks, firstLaunch: data.settings.firstLaunch, now, purchases: purchases(),
+  gifts: parentGifts(),
 });
 
 export const history = (now = new Date()) => computeHistory(context(now));
@@ -128,4 +132,40 @@ export async function savePolish(list) {
 
 export async function saveEffectChoice(choice) {
   await saveSetting('breakEffect', choice);
+}
+
+// --- Dons de points des parents (US-031) ---
+// Comme les achats, les dons sont un réglage : ils partent dans le fichier de sauvegarde
+// sans changer son format.
+
+export const parentGifts = () => data.settings.parentGifts ?? [];
+export const weeksToCompensateList = (now = new Date()) => weeksToCompensate(context(now));
+export const cancellableGifts = (now = new Date()) => parentGifts().filter((gift) => isGiftCancellable(gift, now));
+
+export async function offerBonus(points, reason, now = new Date()) {
+  const gift = bonusRecord(points, reason, now);
+  await saveSetting('parentGifts', [...parentGifts(), gift]);
+  return gift;
+}
+
+export async function compensateWeek(monday, now = new Date()) {
+  const compensation = weekCompensation(monday, context(now));
+  if (!compensation || compensation.total <= 0) throw new Error('Semaine à ne pas compenser.');
+  const gift = compensationRecord(compensation, now);
+  await saveSetting('parentGifts', [...parentGifts(), gift]);
+  return gift;
+}
+
+// Annulation jusqu'au 4 h qui suit le don ; ensuite, rien ne change.
+export async function cancelGift(at, now = new Date()) {
+  const gift = parentGifts().find((entry) => entry.at === at);
+  if (!gift || !isGiftCancellable(gift, now)) return false;
+  await saveSetting('parentGifts', parentGifts().filter((entry) => entry.at !== at));
+  return true;
+}
+
+// Don pas encore annoncé à l'enfant : le plus ancien, un à la fois.
+export function giftToAnnounce() {
+  const announced = data.settings.announcedGift ?? '';
+  return parentGifts().filter((gift) => gift.at > announced).sort((a, b) => a.at.localeCompare(b.at))[0] ?? null;
 }

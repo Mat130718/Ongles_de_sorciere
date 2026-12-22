@@ -63,13 +63,28 @@ export function render(container, navigate, { shopClosed = false, gift = null } 
     content.append(sealed.honestyAvailable ? TEXTS.home.weekSealed(bonuses) : TEXTS.home.weekSealedFresh(bonuses), choices);
     bubble = content;
   }
+  // Don des parents pas encore annoncé : la sorcière l'annonce, une fois chacun (DEC-141).
+  const parentGift = sealed ? null : data.giftToAnnounce();
+  if (parentGift) {
+    const content = element('div');
+    const choices = element('div', 'choices');
+    const thanksButton = element('button', 'yes', TEXTS.home.thanksAnnouncement);
+    thanksButton.type = 'button';
+    thanksButton.addEventListener('click', async () => {
+      await data.saveSetting('announcedGift', parentGift.at);
+      navigate('home');
+    });
+    choices.append(thanksButton);
+    content.append(TEXTS.home.parentGift[parentGift.reason](parentGift.points), choices);
+    bubble = content;
+  }
 
   // Ce soir déjà raconté : ses ongles fondus restent visibles jusqu'au lendemain.
   const tonight = days.find((day) => day.date === today);
   const hands = createHands({ preserved: nails, melted: tonight?.bitten ?? [], polish: data.polish(), mini: true });
   if (gift) bubble = TEXTS.shop.gift(gift);
   if (shopClosed) bubble = TEXTS.shop.closed;
-  const sorceress = witch(shopClosed ? 4 : sealed || gift ? 5 : 1, bubble);
+  const sorceress = witch(shopClosed ? 4 : sealed || gift || parentGift ? 5 : 1, bubble);
 
   const actions = element('div', 'stack');
   const shopOpen = data.shopOpen(now);

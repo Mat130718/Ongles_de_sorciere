@@ -407,3 +407,7 @@ svg.hands image { pointer-events: none; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* Offrir des points (US-031) : lignes sans symbole, montant libre. */
+.review-row.single { grid-template-columns: minmax(0, 1fr); }
+.amount-input { width: 100%; min-height: 48px; background: #fff; color: var(--ink); margin-top: 8px; padding: 8px 12px; border: 1px solid #c4b6dc; border-radius: 10px; font: inherit; font-weight: 700; }

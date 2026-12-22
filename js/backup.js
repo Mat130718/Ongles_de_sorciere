@@ -8,7 +8,7 @@
 // 1 à 5 pour la main gauche, du pouce à l'auriculaire, puis 6 à 10 pour la main droite.
 
 import { dateKey } from './calendar.js';
-import { computeHistory, NAIL_COUNT, PARENT_CHOICES } from './rules.js';
+import { computeHistory, GIFT_REASONS, NAIL_COUNT, PARENT_CHOICES } from './rules.js';
 
 export const APP_ID = 'ongles-de-sorciere';
 export const FORMAT_VERSION = 1;
@@ -81,6 +81,16 @@ function isValidPurchases(list) {
     && isInstant(purchase.at)));
 }
 
+// Dons des parents (US-031) : facultatifs, pour relire une sauvegarde plus ancienne.
+function isValidGifts(list) {
+  return list === undefined || (Array.isArray(list) && list.every((gift) => gift
+    && isInstant(gift.at)
+    && DATE_PATTERN.test(gift.date)
+    && Number.isInteger(gift.points) && gift.points > 0
+    && GIFT_REASONS.includes(gift.reason)
+    && (gift.reason !== 'week' || DATE_PATTERN.test(gift.week))));
+}
+
 function isValidPolish(list) {
   return list === undefined || (Array.isArray(list) && list.length === NAIL_COUNT
     && list.every((id) => id === null || typeof id === 'string'));
@@ -122,6 +132,7 @@ export function parseBackup(text, options = {}) {
       || !Array.isArray(file.weeks) || !file.weeks.every(isValidWeek)
       || typeof settings !== 'object' || !DATE_PATTERN.test(settings.firstLaunch)
       || !isValidPurchases(settings.purchases) || !isValidPolish(settings.polish)
+      || !isValidGifts(settings.parentGifts)
       || (settings.breakEffect !== undefined && typeof settings.breakEffect !== 'string')) {
     return { ok: false, reason: 'invalid' };
   }
@@ -142,6 +153,7 @@ export function backupSummary({ days, weeks, settings }, now) {
   const dates = days.map((record) => record.date).sort();
   const { balance } = computeHistory({
     days, weeks, firstLaunch: settings.firstLaunch, now, purchases: settings.purchases ?? [],
+    gifts: settings.parentGifts ?? [],
   });
   return {
     from: settings.firstLaunch,

@@ -15,6 +15,11 @@
 // Fiche d'une semaine fermée :
 //   { monday: 'AAAA-MM-JJ', closedAt: texte ISO, mode: 'review' ou 'auto', honesty: true ou false }
 //
+// Don de points des parents (US-031, DEC-140 à DEC-144) :
+//   { at: instant du don (texte ISO, sert aussi d'identifiant), date: soir raconté à cet instant,
+//     points: nombre entier, reason: 'bravo', 'surprise' ou 'week',
+//     week: pour une compensation, le lundi de la semaine compensée }
+//
 // Les ongles sont numérotés de 0 à 9 dans le code : 0 à 4 pour la main gauche, du pouce
 // à l'auriculaire, puis 5 à 9 pour la main droite. La conversion en 1 à 10 se fait à la sauvegarde.
 
@@ -29,6 +34,12 @@ export const PERFECT_DAY_BONUS = 5;        // RG-007
 export const PERFECT_WEEK_BONUS = 15;      // RG-008
 export const HONESTY_BONUS = 20;           // RG-021
 export const PARENT_CHOICES = ['none', 'forgotten', 'omission'];
+// Dons des parents : boutons rapides (DEC-140), plafond d'un bonus, motifs, valeur d'un soir compensé.
+export const GIFT_AMOUNTS = [5, 10, 20, 50];
+export const GIFT_MAX = 120;
+export const BONUS_REASONS = ['bravo', 'surprise'];
+export const GIFT_REASONS = [...BONUS_REASONS, 'week'];
+export const COMPENSATED_EVENING = NAIL_COUNT + PERFECT_DAY_BONUS;
 
 // --- Un jour ---
 
@@ -157,10 +168,13 @@ export function spentPoints(purchases = []) {
 // une correction, et les gains suivants le ramènent à zéro (RG-011).
 // Les fiches datées après ce jour (heure du téléphone qui recule) sont gardées par le
 // stockage, mais ignorées ici jusqu'à leur date.
-export function computeHistory({ days, weeks, firstLaunch, now, purchases = [] }) {
+export function computeHistory({ days, weeks, firstLaunch, now, purchases = [], gifts = [] }) {
   const today = storyDate(now);
   const recordsByDate = byKey(days, 'date');
   const weeksByMonday = byKey(weeks, 'monday');
+
+  const giftsByDate = new Map();
+  for (const gift of gifts) giftsByDate.set(gift.date, (giftsByDate.get(gift.date) ?? 0) + gift.points);
 
   const history = [];
   let streak = 0;
@@ -175,7 +189,7 @@ export function computeHistory({ days, weeks, firstLaunch, now, purchases = [] }
       if (status === 'empty') streak = 0;
       history.push({
         date, status, bitten: [], points: { classic: 0, perfectDay: 0, streak: 0 }, total: 0,
-        streak, nails: [...nails], symbol: null,
+        gift: giftsByDate.get(date) ?? 0, streak, nails: [...nails], symbol: null,
       });
       continue;
     }
@@ -192,6 +206,7 @@ export function computeHistory({ days, weeks, firstLaunch, now, purchases = [] }
       bitten: [...record.bitten],
       points: { classic, perfectDay, streak: streakPoints },
       total: classic + perfectDay + streakPoints,
+      gift: giftsByDate.get(date) ?? 0,
       streak,
       nails: [...nails],
       symbol: daySymbol(record, today),
@@ -205,7 +220,8 @@ export function computeHistory({ days, weeks, firstLaunch, now, purchases = [] }
     }
   }
 
-  const earned = history.reduce((sum, day) => sum + day.total, 0)
+  // Les dons des parents comptent à part des points du jeu : ni série, ni symbole (DEC-143).
+  const earned = history.reduce((sum, day) => sum + day.total + day.gift, 0)
     + weekSummaries.reduce((sum, week) => sum + week.perfectBonus + week.honestyBonus, 0);
   const spent = spentPoints(purchases);
 
@@ -286,4 +302,59 @@ export function reviewState(monday, { days, weeks, firstLaunch, now }) {
     honestyAvailable: !records.some(isRedToad),
     canClose: open && !sundayPending && datesToComplete.length === 0,
   };
+}
+
+// --- Dons de points des parents (US-031) ---
+
+const isWholeNumber = (value) => Number.isInteger(value) && value > 0;
+
+// Bonus offert par le parent : de 1 à 120 points, avec le motif « bravo » ou « surprise ».
+export function bonusRecord(points, reason, now) {
+  if (!isWholeNumber(points) || points > GIFT_MAX) throw new RangeError(`Montant invalide : ${points}`);
+  if (!BONUS_REASONS.includes(reason)) throw new RangeError(`Motif inconnu : ${reason}`);
+  return { at: now.toISOString(), date: storyDate(now), points, reason };
+}
+
+// Un don s'annule jusqu'au 4 h qui suit, comme la déclaration du soir (RG-003, DEC-142) ; ensuite il
+// est définitif. Des points déjà dépensés rendent le solde négatif, comme une correction (DEC-129).
+export function isGiftCancellable(gift, now) {
+  return now < nextLockTime(new Date(gift.at));
+}
+
+// Compensation d'une semaine fermée toute seule, sans bilan (RG-005, DEC-144), calculée comme si elle
+// avait été parfaite : 15 points par soir resté vide (10 ongles et 5 de journée parfaite),
+// 20 points d'honnêteté s'il n'y a aucun crapaud rouge, et 15 points de semaine parfaite si
+// les soirs racontés sont tous sans ongle rongé et qu'elle ne les a pas déjà reçus.
+// Les bonus de série ne sont pas compensés : la série reste telle qu'elle est.
+// Rend null si la semaine n'est pas fermée toute seule, ou déjà compensée.
+export function weekCompensation(monday, { days, weeks, firstLaunch, now, gifts = [] }) {
+  const closure = weekClosure(monday, byKey(weeks, 'monday'), now);
+  if (closure?.mode !== 'auto') return null;
+  if (gifts.some((gift) => gift.reason === 'week' && gift.week === monday)) return null;
+  const recordsByDate = byKey(days, 'date');
+  const played = playedDates(monday, firstLaunch);
+  const records = played.map((date) => recordsByDate.get(date)).filter(Boolean);
+  const emptyDates = played.filter((date) => !recordsByDate.has(date));
+  const evenings = emptyDates.length * COMPENSATED_EVENING;
+  const honesty = records.some(isRedToad) ? 0 : HONESTY_BONUS;
+  const allPerfect = records.every((record) => record.bitten.length === 0);
+  const perfect = allPerfect && emptyDates.length > 0 ? PERFECT_WEEK_BONUS : 0;
+  return { monday, emptyDates, evenings, honesty, perfect, total: evenings + honesty + perfect };
+}
+
+// Semaines fermées toutes seules et pas encore compensées, de la plus ancienne à la plus récente.
+export function weeksToCompensate(context) {
+  const { firstLaunch, now } = context;
+  const list = [];
+  if (!firstLaunch) return list;
+  for (let monday = mondayOf(firstLaunch); now >= autoClosingTime(monday); monday = addDays(monday, 7)) {
+    const compensation = weekCompensation(monday, context);
+    if (compensation && compensation.total > 0) list.push(compensation);
+  }
+  return list;
+}
+
+// Don qui compense une semaine.
+export function compensationRecord(compensation, now) {
+  return { at: now.toISOString(), date: storyDate(now), points: compensation.total, reason: 'week', week: compensation.monday };
 }
