@@ -10,7 +10,7 @@
 // puis 5 à 9 pour la main droite, dans le même ordre.
 
 import { EFFECT_DURATION, fromMarkup, nailClass, nailMarkup, playEffect, polishDefs } from './magic.js';
-import { MAX_NAIL_LENGTH, nailLength } from './rules.js';
+import { nailLength, nailSize, VERY_LONG_NAIL } from './rules.js';
 
 const SVG = 'http://www.w3.org/2000/svg';
 const HAND_IMAGE = 'img/main.webp';
@@ -28,6 +28,7 @@ const NAIL_SPOTS = [
 ];
 
 // Place des deux mains dans le dessin, et agrandissement d'une main après un balayage.
+// Le dessin garde 140 unités libres au-dessus des mains, où poussent les ongles du 30e jour.
 const POSES = { left: 'translate(-150 620)', right: 'translate(336 -40)' };
 const ZOOMS = {
   both: 'none',
@@ -65,19 +66,22 @@ function svg(name, attributes = {}, children = []) {
   return element;
 }
 
-// Hauteur du vernis selon la longueur : 0, seul l'ongle naturel de l'image se voit ;
-// de 1 à 7, le vernis dépasse de plus en plus du doigt.
-function nailScale(length) {
-  return length <= 0 ? 0.08 : (40 + length * 13) / 90;
-}
+// Hauteur de l'ongle dessiné (NAIL_PATH, js/magic.js), et position de l'étoile de l'ongle
+// très long, placée pour sa taille au 7e jour.
+const NAIL_HEIGHT = 84;
+const SPARKLE_SIZE = nailSize(VERY_LONG_NAIL);
 
 function paintNail(finger, preservedDays, melted) {
   const length = nailLength(preservedDays);
   const nail = finger.querySelector('.nail');
-  nail.style.transform = `scaleY(${melted ? 0.08 : nailScale(length)})`;
+  const size = melted ? 0.08 : nailSize(length);
+  nail.style.transform = `scaleY(${size})`;
   nail.style.opacity = melted || length <= 0 ? '0' : '1';
+  // L'étoile suit le bout de l'ongle, qui pousse encore après le 7e jour.
+  const tip = Math.min(0, -NAIL_HEIGHT * (size - SPARKLE_SIZE));
+  finger.querySelector('.sparkle-place').style.transform = `translateY(${tip}px)`;
   finger.classList.toggle('melted', melted);
-  finger.classList.toggle('very-long', !melted && preservedDays >= MAX_NAIL_LENGTH);
+  finger.classList.toggle('very-long', !melted && preservedDays >= VERY_LONG_NAIL);
   if (finger.hasAttribute('role')) finger.setAttribute('aria-pressed', String(melted));
 }
 
@@ -102,7 +106,7 @@ function buildFinger(index, side, prefix, polishId, interactive) {
     svg('rect', { class: 'finger-zone', x: '-40', y: '-150', width: '80', height: '230', rx: '40' }),
     nail,
     svg('ellipse', { class: 'puddle', cx: '0', cy: '2', rx: '13', ry: '5' }),
-    svg('path', { class: 'sparkle', d: 'M22 -150 l3 8 8 3 -8 3 -3 8 -3 -8 -8 -3 8 -3z' }),
+    svg('g', { class: 'sparkle-place' }, [svg('path', { class: 'sparkle', d: 'M22 -150 l3 8 8 3 -8 3 -3 8 -3 -8 -8 -3 8 -3z' })]),
   ]);
 
   const finger = svg('g', { class: 'finger' }, [placed]);
@@ -156,7 +160,7 @@ export function createHands({
   const fingers = [...left.fingers, ...right.fingers];
   const zoom = svg('g', { class: 'zoom' }, [left.group, right.group]);
   const drawing = svg('svg', {
-    class: `hands${mini ? ' mini' : ''}`, viewBox: '0 0 1500 1860',
+    class: `hands${mini ? ' mini' : ''}`, viewBox: '0 -140 1500 2000',
     role: interactive ? 'group' : 'img', 'aria-label': 'les deux mains de la sorcière',
   }, [defs, zoom]);
 

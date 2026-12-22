@@ -12,7 +12,7 @@ import {
 } from '../js/calendar.js';
 import {
   childRecord, closedWeekRecord, completedRecord, computeHistory, correctedRecord,
-  declarationDate, dueAutoClosures, forgottenDates, isEditableByChild, nailLength,
+  declarationDate, dueAutoClosures, forgottenDates, isEditableByChild, nailLength, nailSize,
   reviewState, weekToReview,
 } from '../js/rules.js';
 
@@ -188,7 +188,7 @@ test('TA-09 RG-011 : le solde est la somme des points et reste juste après une 
   assert.equal(history(evenings, now).balance, 15 + 8 + 15);
 });
 
-test('TA-10 RG-012 : un cran par jour préservé, 7 au plus, zéro si rongé, inchangé un jour vide', () => {
+test('TA-10 RG-012 : un cran par jour préservé, 30 au plus, zéro si rongé, inchangé un jour vide', () => {
   const evenings = [...perfectEvenings(MONDAY, 3), declared('2026-11-05', [0])];
   const result = history(evenings, atLocal('2026-11-06', 20));
   assert.equal(day(result, '2026-11-04').nails[0], 3);
@@ -204,8 +204,22 @@ test('TA-10 RG-012 : un cran par jour préservé, 7 au plus, zéro si rongé, in
 
   const long = history(perfectEvenings(MONDAY, 9), atLocal('2026-11-10', 20));
   assert.equal(long.nails[9], 9);
-  assert.equal(nailLength(long.nails[9]), 7);
+  assert.equal(nailLength(long.nails[9]), 9);
   assert.equal(nailLength(3), 3);
+  assert.equal(nailLength(30), 30);
+  assert.equal(nailLength(45), 30);
+});
+
+test('TA-10 RG-012 : l\'ongle dessiné grandit chaque jour jusqu\'au 30e, de moins en moins après le 7e', () => {
+  // Jusqu'au 7e jour, la taille d'avant ce changement.
+  for (let length = 1; length <= 7; length += 1) assert.equal(nailSize(length), (40 + length * 13) / 90);
+  assert.equal(nailSize(0), 0.08);
+  for (let length = 1; length <= 30; length += 1) assert.ok(nailSize(length) > nailSize(length - 1));
+  for (let length = 9; length <= 30; length += 1) {
+    assert.ok(nailSize(length) - nailSize(length - 1) < nailSize(length - 1) - nailSize(length - 2));
+  }
+  assert.ok(nailSize(30) > 2.2 && nailSize(30) < 2.4);
+  assert.equal(nailSize(31), nailSize(30));
 });
 
 test('TA-11 RG-013 : symbole de chaque type de jour', () => {

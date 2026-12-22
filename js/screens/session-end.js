@@ -6,7 +6,7 @@
 import { addDays } from '../calendar.js';
 import * as data from '../data.js';
 import { createHands } from '../hands.js';
-import { isEditableByChild, MAX_NAIL_LENGTH } from '../rules.js';
+import { isEditableByChild, MAX_NAIL_LENGTH, VERY_LONG_NAIL } from '../rules.js';
 import { play } from '../sound.js';
 import { pick, TEXTS } from '../texts.js';
 import { bigButton, dayRecap, element, icon, linkButton, topBar, witch } from '../ui.js';
@@ -45,8 +45,10 @@ export function render(container, navigate, { date, replay = true } = {}) {
   }
 
   // Expression (DEC-093) : rit pour un bonus de série, contente après un ongle rongé,
-  // émerveillée si un ongle devient très long, clin d'œil sinon.
-  const reachesMax = day.nails.some((length, nail) => length >= MAX_NAIL_LENGTH && before[nail] < MAX_NAIL_LENGTH);
+  // émerveillée si un ongle devient très long (7e jour) ou atteint sa plus grande longueur
+  // (30e jour), clin d'œil sinon.
+  const crosses = (length, nail, step) => length >= step && before[nail] < step;
+  const reachesMax = day.nails.some((length, nail) => crosses(length, nail, VERY_LONG_NAIL) || crosses(length, nail, MAX_NAIL_LENGTH));
   let expression = 2;
   if (day.points.streak) expression = 5;
   else if (day.bitten.length) expression = 9;
