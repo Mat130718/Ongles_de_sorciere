@@ -29,7 +29,8 @@ import {
 } from './calendar.js';
 
 export const NAIL_COUNT = 10;
-export const MAX_NAIL_LENGTH = 7;          // RG-012 : très long au 7e jour
+export const VERY_LONG_NAIL = 7;           // RG-012 : très long au 7e jour, une étoile brille au bout
+export const MAX_NAIL_LENGTH = 30;         // RG-012 : l'ongle pousse encore, de moins en moins, jusqu'au 30e jour
 export const PERFECT_DAY_BONUS = 5;        // RG-007
 export const PERFECT_WEEK_BONUS = 15;      // RG-008
 export const HONESTY_BONUS = 20;           // RG-021
@@ -57,10 +58,21 @@ export function streakBonus(length) {
   return 0;
 }
 
-// Longueur affichée d'un ongle préservé depuis un nombre de jours (RG-012).
-// Au-delà de 7 jours, l'ongle reste très long et brille un peu plus.
+// Longueur affichée d'un ongle préservé depuis un nombre de jours (RG-012) : un cran par jour,
+// 30 au plus. Dès 7 jours, l'ongle est très long et une étoile brille au bout.
 export function nailLength(preservedDays) {
   return Math.min(preservedDays, MAX_NAIL_LENGTH);
+}
+
+// Taille du vernis dessiné pour une longueur, 1 étant la taille de l'ongle dessiné de base.
+// 0 : seul l'ongle naturel de l'image se voit. De 1 à 7, un grand pas par jour ; au-delà,
+// chaque jour ajoute un peu moins que la veille, pour arriver vers 2,3 au 30e jour
+// sans sortir de l'écran.
+export function nailSize(length) {
+  if (length <= 0) return 0.08;
+  const steady = Math.min(length, VERY_LONG_NAIL);
+  const extra = Math.min(length, MAX_NAIL_LENGTH) - steady;
+  return (40 + steady * 13) / 90 + 0.9 * (1 - Math.exp(-extra / 8));
 }
 
 // Crapaud rouge : jour corrigé, ou mensonge par omission (RG-013, RG-022).

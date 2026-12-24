@@ -234,7 +234,8 @@ svg.hands image { pointer-events: none; }
 .drop { fill: var(--nail-light); animation: drop 1.4s ease-in forwards; }
 @keyframes drop { to { transform: translateY(120px); opacity: 0; } }
 
-/* Ongle très long, au 7e jour et au-delà : une étoile scintille au bout. */
+/* Ongle très long, au 7e jour et au-delà : une étoile scintille au bout, et le suit quand il pousse encore. */
+.sparkle-place { transition: transform 0.9s cubic-bezier(0.3, 1.4, 0.5, 1); }
 .sparkle { fill: var(--gold); display: none; transform-box: fill-box; transform-origin: center; animation: sparkle 2.2s ease-in-out infinite; }
 .finger.very-long .sparkle { display: inline; }
 @keyframes sparkle { 50% { transform: scale(0.55) rotate(25deg); opacity: 0.6; } }
